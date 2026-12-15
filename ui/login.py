@@ -153,7 +153,8 @@ def open_login(callback_vendedor, callback_admin):
             btn_ingresar.configure(state="normal", text="INGRESAR")
             messagebox.showerror(
                 "Licencia inválida",
-                "La licencia está vencida o no es válida.\nContactá al administrador.",
+                "La licencia está vencida, no es válida o no corresponde a este equipo.\n"
+                "En Admin → Licencia copiá el HWID actual y pedí un código nuevo.",
                 parent=ventana,
             )
             return "break"

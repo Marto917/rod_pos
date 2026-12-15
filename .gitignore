@@ -9,6 +9,7 @@ reportes/
 debug_ticket.txt
 licencia.dat
 licencia_usada.hash
+hwid.stable
 *.log
 .DS_Store
 Thumbs.db

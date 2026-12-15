@@ -1146,9 +1146,10 @@ def open_admin_panel(user_id, user_name):
     ttk.Label(
         tab_licencia,
         text="Para activar o renovar: 1) Copiá el HWID y enviálo a tu proveedor. "
-             "2) Pegá el código que te envíen abajo y pulsá Activar.",
+             "2) Pegá el código que te envíen abajo y pulsá Activar.\n"
+             "El HWID ahora es estable (MachineGuid de Windows): no debería cambiar al apagar la PC.",
         font=("Arial", 10),
-        wraplength=500,
+        wraplength=520,
     ).pack(pady=(10, 15))
 
     # HWID + botón copiar
