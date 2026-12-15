@@ -125,7 +125,25 @@ Tablas relevantes:
 
 ---
 
-## 9) Checklist previa a entrega
+## 9) Licencia / HWID estable
+
+El HWID ya no usa la MAC (`uuid.getnode()`), porque en muchas PCs Windows
+cambia al reiniciar (Wi‑Fi con dirección aleatoria, VPN, adaptadores virtuales).
+
+Prioridad actual en `licencia.obtener_hwid()`:
+
+1. Archivo local `hwid.stable` (si ya se fijó en esa PC)
+2. `MachineGuid` de Windows (`HKLM\\SOFTWARE\\Microsoft\\Cryptography`)
+3. Serial del volumen del SystemDrive
+4. Fallback MAC (solo si lo anterior falla; no se cachea)
+
+Tras actualizar el EXE en una PC que renovaba licencia todos los días:
+
+1. Abrir Admin → Licencia y copiar el HWID nuevo (GUID, no el numérico viejo)
+2. Generar una licencia perpetua con ese HWID
+3. Activarla una vez — no debería volver a cambiar al apagar
+
+## 10) Checklist previa a entrega
 
 1. Login admin/vendedor OK.
 2. Venta normal + impresion OK.
@@ -133,4 +151,5 @@ Tablas relevantes:
 4. Pendientes ARCA reintento OK.
 5. Backup y restauracion verificados.
 6. `debug_afip.txt` se genera en caso de error.
+7. HWID estable tras reinicio (mismo valor en Admin → Licencia).
 

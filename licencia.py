@@ -14,12 +14,128 @@ else:
 
 ARCHIVO_LICENCIA = os.path.join(BASE_DIR, "licencia.dat")
 ARCHIVO_HASH = os.path.join(BASE_DIR, "licencia_usada.hash")
+# Cache del HWID estable: evita que un cambio de MAC/adaptador invalide la licencia.
+ARCHIVO_HWID_ESTABLE = os.path.join(BASE_DIR, "hwid.stable")
+
+
+def _normalizar_hwid(raw, prefijo=""):
+    """Deja solo caracteres alfanuméricos (estable entre reinicios)."""
+    s = "".join(ch for ch in str(raw or "") if ch.isalnum())
+    if not s:
+        return None
+    out = (prefijo + s).upper()
+    return out
+
+
+def _leer_hwid_cache():
+    try:
+        if not os.path.isfile(ARCHIVO_HWID_ESTABLE):
+            return None
+        with open(ARCHIVO_HWID_ESTABLE, "r", encoding="utf-8") as f:
+            valor = f.read().strip()
+        return valor or None
+    except Exception:
+        return None
+
+
+def _guardar_hwid_cache(hwid):
+    """Persiste un HWID estable (MachineGuid / volumen). No usar para MAC."""
+    try:
+        with open(ARCHIVO_HWID_ESTABLE, "w", encoding="utf-8") as f:
+            f.write(str(hwid).strip())
+    except Exception:
+        pass
+
+
+def _machine_guid_windows():
+    """
+    GUID de la instalación de Windows (HKLM\\SOFTWARE\\Microsoft\\Cryptography).
+    No cambia al reiniciar ni con MAC aleatoria de Wi‑Fi/VPN.
+    """
+    if os.name != "nt":
+        return None
+    try:
+        import winreg
+
+        key = winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE,
+            r"SOFTWARE\Microsoft\Cryptography",
+        )
+        try:
+            value, _regtype = winreg.QueryValueEx(key, "MachineGuid")
+        finally:
+            winreg.CloseKey(key)
+        value = (value or "").strip()
+        return value or None
+    except Exception:
+        return None
+
+
+def _serial_volumen_sistema_windows():
+    """Serial del volumen del SystemDrive (ej. C:\\). Bastante estable."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        root = os.environ.get("SystemDrive", "C:")
+        if not root.endswith("\\"):
+            root = root + "\\"
+        vol_name = ctypes.create_unicode_buffer(1024)
+        fs_name = ctypes.create_unicode_buffer(1024)
+        serial = wintypes.DWORD()
+        max_comp = wintypes.DWORD()
+        flags = wintypes.DWORD()
+        ok = ctypes.windll.kernel32.GetVolumeInformationW(
+            ctypes.c_wchar_p(root),
+            vol_name,
+            ctypes.sizeof(vol_name),
+            ctypes.byref(serial),
+            ctypes.byref(max_comp),
+            ctypes.byref(flags),
+            fs_name,
+            ctypes.sizeof(fs_name),
+        )
+        if ok:
+            return "%08X" % int(serial.value)
+    except Exception:
+        return None
+    return None
 
 
 def obtener_hwid():
-    """Identificador único del equipo (para vincular la licencia a esta máquina)."""
+    """
+    Identificador estable del equipo (para vincular la licencia a esta máquina).
+
+    Prioridad:
+      1) Cache local hwid.stable (ya fijado en esta PC)
+      2) Windows MachineGuid
+      3) Serial del volumen del sistema
+      4) uuid.getnode() (MAC — legacy; puede variar, no se cachea)
+    """
+    cached = _leer_hwid_cache()
+    if cached:
+        return cached
+
+    guid = _machine_guid_windows()
+    if guid:
+        hwid = _normalizar_hwid(guid)
+        if hwid:
+            _guardar_hwid_cache(hwid)
+            return hwid
+
+    serial = _serial_volumen_sistema_windows()
+    if serial:
+        hwid = _normalizar_hwid(serial, prefijo="VOL")
+        if hwid:
+            _guardar_hwid_cache(hwid)
+            return hwid
+
+    # Fallback legacy: MAC. No cachear — en PCs con MAC aleatoria cambia al reiniciar.
     try:
         import uuid
+
         return str(uuid.getnode())
     except Exception:
         return "no_hw_id"
