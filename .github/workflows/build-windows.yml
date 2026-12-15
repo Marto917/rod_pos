@@ -1,0 +1,38 @@
+name: Build RodPOS Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - cursor/stable-hwid-97bf
+      - main
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        shell: cmd
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pillow fpdf2 qrcode pyinstaller
+          python -m pip install "git+https://github.com/reingart/pyafipws.git"
+
+      - name: Build EXE
+        shell: cmd
+        run: python -m PyInstaller RodPOS.spec --noconfirm
+
+      - name: Upload RodPOS.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: RodPOS-windows
+          path: dist/RodPOS.exe
+          if-no-files-found: error
